@@ -35,7 +35,7 @@ use windows::{
 			},
 		},
 	},
-	core::HRESULT,
+	core::WIN32_ERROR,
 };
 
 #[derive(Debug)]
@@ -186,7 +186,7 @@ impl CompletionPort {
 			)
 		} {
 			Ok(()) => Ok(true),
-			Err(error) if error.code() == HRESULT::from_win32(WAIT_TIMEOUT.0) => Ok(false),
+			Err(error) if error.code() == WIN32_ERROR(WAIT_TIMEOUT.0).to_hresult() => Ok(false),
 			Err(error) => Err(Error::other(error)),
 		}
 	}
@@ -304,7 +304,7 @@ pub(crate) fn resume_threads(child_process: HANDLE) -> Result<()> {
 
 			match unsafe { Thread32Next(tool_handle, &mut entry) } {
 				Ok(()) => {}
-				Err(error) if error.code() == HRESULT::from_win32(ERROR_NO_MORE_FILES.0) => {
+				Err(error) if error.code() == ERROR_NO_MORE_FILES.to_hresult() => {
 					break;
 				}
 				Err(error) => return Err(Error::other(error)),
