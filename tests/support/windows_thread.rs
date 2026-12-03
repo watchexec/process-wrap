@@ -1,17 +1,13 @@
 use std::io::{Error, Result};
 
-use windows::{
-	Win32::{
-		Foundation::{CloseHandle, ERROR_NO_MORE_FILES, HANDLE},
-		System::{
-			Diagnostics::ToolHelp::{
-				CreateToolhelp32Snapshot, TH32CS_SNAPTHREAD, THREADENTRY32, Thread32First,
-				Thread32Next,
-			},
-			Threading::{OpenThread, ResumeThread, SuspendThread, THREAD_SUSPEND_RESUME},
+use windows::Win32::{
+	Foundation::{CloseHandle, ERROR_NO_MORE_FILES, HANDLE},
+	System::{
+		Diagnostics::ToolHelp::{
+			CreateToolhelp32Snapshot, TH32CS_SNAPTHREAD, THREADENTRY32, Thread32First, Thread32Next,
 		},
+		Threading::{OpenThread, ResumeThread, SuspendThread, THREAD_SUSPEND_RESUME},
 	},
-	core::HRESULT,
 };
 
 struct OwnedHandle(HANDLE);
@@ -56,7 +52,7 @@ pub fn process_has_suspended_thread(pid: u32) -> Result<bool> {
 
 		match unsafe { Thread32Next(snapshot.0, &mut entry) } {
 			Ok(()) => {}
-			Err(error) if error.code() == HRESULT::from_win32(ERROR_NO_MORE_FILES.0) => break,
+			Err(error) if error.code() == ERROR_NO_MORE_FILES.to_hresult() => break,
 			Err(error) => return Err(Error::other(error)),
 		}
 	}
