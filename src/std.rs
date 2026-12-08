@@ -11,6 +11,9 @@
 #[cfg(all(windows, feature = "job-object"))]
 #[doc(inline)]
 pub use crate::windows::JobObjectHandle;
+#[cfg(all(windows, feature = "creation-flags"))]
+#[doc(inline)]
+pub use crate::windows_resume::resume_process;
 #[doc(inline)]
 pub use core::{ChildWrapper, CommandWrap, CommandWrapper};
 #[cfg(all(windows, feature = "creation-flags"))]

@@ -567,7 +567,7 @@ mod windows;
 
 #[cfg(all(
 	windows,
-	feature = "job-object",
+	any(feature = "job-object", feature = "creation-flags"),
 	any(feature = "std", feature = "tokio1")
 ))]
 mod windows_resume;
