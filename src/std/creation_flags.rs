@@ -20,6 +20,9 @@ use crate::windows::job_creation_flags;
 /// When both [`CreationFlags`] and `JobObject` are used, process-wrap preserves these flags while
 /// temporarily adding `CREATE_SUSPENDED`; registration order does not matter.
 ///
+/// If these flags include `CREATE_SUSPENDED`, the child stays suspended, with or without
+/// `JobObject`. Resume it with [`resume_process`](super::resume_process).
+///
 /// # Example
 ///
 /// ```rust

@@ -109,3 +109,42 @@ fn creation_flags_alone_reach_the_process() -> Result<()> {
 	assert!(suspended?, "child was not created suspended");
 	Ok(())
 }
+
+/// Check the child is suspended, resume it with `resume_process`, and wait for it to exit.
+fn resume_and_wait(child: &mut dyn ChildWrapper) -> Result<ExitStatus> {
+	let resumed = (|| {
+		if !process_has_suspended_thread(child.id())? {
+			return Err(Error::other("child was not created suspended"));
+		}
+		let handle = child
+			.process_handle()
+			.ok_or_else(|| Error::other("child has no process handle"))?;
+		resume_process(handle)
+	})();
+	if let Err(error) = resumed {
+		let _ = child.start_kill();
+		return Err(error);
+	}
+	wait_for_exit(child)
+}
+
+#[test]
+fn resume_process_runs_explicitly_suspended_child_in_both_orders() -> Result<()> {
+	let flags = CREATE_NO_WINDOW | CREATE_SUSPENDED;
+	for order in [Order::CreationFlagsFirst, Order::JobObjectFirst] {
+		let mut child = command(flags, order).spawn()?;
+		assert!(resume_and_wait(&mut *child)?.success());
+	}
+	Ok(())
+}
+
+#[test]
+fn resume_process_runs_suspended_child_without_job_object() -> Result<()> {
+	let mut command = CommandWrap::with_new("cmd.exe", |command| {
+		command.args(["/D", "/S", "/C", "exit /b 0"]);
+	});
+	command.wrap(CreationFlags((CREATE_NO_WINDOW | CREATE_SUSPENDED).0));
+	let mut child = command.spawn()?;
+	assert!(resume_and_wait(&mut *child)?.success());
+	Ok(())
+}

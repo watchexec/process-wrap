@@ -16,8 +16,9 @@ use crate::{
 	ChildExitStatus,
 	windows::{
 		JobObjectHandle, JobPort, RECHECK_INTERVAL, job_creation_flags, make_job_object,
-		resume_threads, wait_on_job,
+		wait_on_job,
 	},
+	windows_resume::resume_process,
 };
 
 #[cfg(feature = "creation-flags")]
@@ -127,7 +128,8 @@ impl CommandWrapper for JobObject {
 		};
 
 		if policy.resume_after_assignment {
-			if let Err(error) = resume_threads(handle) {
+			// SAFETY: the handle belongs to `inner`, which is still alive.
+			if let Err(error) = resume_process(unsafe { BorrowedHandle::borrow_raw(handle.0) }) {
 				let _ = job_port.job.terminate(1);
 				terminate_child(&mut *inner);
 				return Err(error);
