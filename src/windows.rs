@@ -13,14 +13,8 @@ use std::{
 use tracing::{debug, instrument};
 use windows::{
 	Win32::{
-		Foundation::{
-			CloseHandle, ERROR_NO_MORE_FILES, HANDLE, INVALID_HANDLE_VALUE, WAIT_TIMEOUT,
-		},
+		Foundation::{CloseHandle, HANDLE, INVALID_HANDLE_VALUE, WAIT_TIMEOUT},
 		System::{
-			Diagnostics::ToolHelp::{
-				CreateToolhelp32Snapshot, TH32CS_SNAPTHREAD, THREADENTRY32, Thread32First,
-				Thread32Next,
-			},
 			IO::{CreateIoCompletionPort, GetQueuedCompletionStatus, OVERLAPPED},
 			JobObjects::{
 				AssignProcessToJobObject, CreateJobObjectW, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
@@ -29,10 +23,7 @@ use windows::{
 				JobObjectBasicAccountingInformation, JobObjectExtendedLimitInformation,
 				QueryInformationJobObject, SetInformationJobObject, TerminateJobObject,
 			},
-			Threading::{
-				CREATE_SUSPENDED, GetProcessId, INFINITE, OpenThread, PROCESS_CREATION_FLAGS,
-				ResumeThread, THREAD_SUSPEND_RESUME,
-			},
+			Threading::{CREATE_SUSPENDED, INFINITE, PROCESS_CREATION_FLAGS},
 		},
 	},
 	core::WIN32_ERROR,
@@ -268,65 +259,6 @@ pub(crate) fn make_job_object(process_handle: HANDLE, kill_on_drop: bool) -> Res
 			OwnedJobHandle::from_raw_handle(completion_port.into_raw().0)
 		})),
 	})
-}
-
-/// Resume all threads in the process (ie resume the process).
-///
-/// This is a pretty terrible hack, but it's either this or we
-/// re-implement all of Rust's std::process just to get access!
-#[cfg_attr(feature = "tracing", instrument(level = "debug"))]
-pub(crate) fn resume_threads(child_process: HANDLE) -> Result<()> {
-	#[inline]
-	unsafe fn inner(pid: u32, tool_handle: HANDLE) -> Result<()> {
-		let mut entry = THREADENTRY32 {
-			dwSize: std::mem::size_of::<THREADENTRY32>()
-				.try_into()
-				.expect("THREADENTRY32 is guaranteed to fit in a DWORD"),
-			..Default::default()
-		};
-		unsafe { Thread32First(tool_handle, &mut entry) }.map_err(Error::other)?;
-
-		let mut resumed = false;
-		loop {
-			if entry.th32OwnerProcessID == pid {
-				let thread_handle = OwnedHandle(unsafe {
-					OpenThread(THREAD_SUSPEND_RESUME, false, entry.th32ThreadID)
-				}?);
-				let previous_count = unsafe { ResumeThread(thread_handle.0) };
-				if previous_count == u32::MAX {
-					return Err(Error::last_os_error());
-				}
-				// Only a count of one means this undid the last suspension and the thread now runs.
-				if previous_count == 1 {
-					resumed = true;
-				}
-			}
-
-			match unsafe { Thread32Next(tool_handle, &mut entry) } {
-				Ok(()) => {}
-				Err(error) if error.code() == ERROR_NO_MORE_FILES.to_hresult() => {
-					break;
-				}
-				Err(error) => return Err(Error::other(error)),
-			}
-		}
-
-		if resumed {
-			Ok(())
-		} else {
-			Err(Error::other(
-				"no suspended thread belonging to the child was resumed",
-			))
-		}
-	}
-
-	let child_id = unsafe { GetProcessId(child_process) };
-	if child_id == 0 {
-		return Err(Error::last_os_error());
-	}
-
-	let tool_handle = OwnedHandle(unsafe { CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0) }?);
-	unsafe { inner(child_id, tool_handle.0) }
 }
 
 /// How long to block on the completion port before looking at the job again.

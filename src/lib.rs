@@ -565,6 +565,13 @@ mod linux;
 ))]
 mod windows;
 
+#[cfg(all(
+	windows,
+	feature = "job-object",
+	any(feature = "std", feature = "tokio1")
+))]
+mod windows_resume;
+
 /// Internal memoization of the exit status of a child process.
 #[allow(dead_code)] // easier than listing exactly which featuresets use it
 #[derive(Debug)]

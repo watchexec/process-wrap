@@ -44,6 +44,9 @@ windows = { version = "0.101", optional = true }
 # note: bumping the windows version doesn't require a breaking change,
 # as process-wrap is carefully designed to never expose windows's types
 
+[target.'cfg(windows)'.dev-dependencies]
+windows = { version = "0.101.0", features = ["Win32_System_Diagnostics_ToolHelp"] }
+
 [dev-dependencies]
 remoteprocess = "0.5.0"
 tempfile = { version = "3.20.0", default-features = false }
@@ -81,7 +84,6 @@ creation-flags = ["dep:windows", "windows/Win32_System_Threading"]
 job-object = [
 	"dep:windows",
 	"windows/Win32_Security",
-	"windows/Win32_System_Diagnostics_ToolHelp",
 	"windows/Win32_System_IO",
 	"windows/Win32_System_JobObjects",
 	"windows/Win32_System_Threading",
