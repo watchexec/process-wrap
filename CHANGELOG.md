@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 See [conventional commits](https://www.conventionalcommits.org/) for commit guidelines.
 
 ---
+## [11.1.0](https://github.com/watchexec/process-wrap/compare/v11.0.0..v11.1.0) - 2026-12-09
+
+
+- **Deps:** Update the lockfile - ([bf6edd2](https://github.com/watchexec/process-wrap/commit/bf6edd27edb8ec017d72ff09532e666d5ef67f51))
+
+### Creation-flags
+
+- **Feature:** Add resume_process for children created suspended - ([a357ed0](https://github.com/watchexec/process-wrap/commit/a357ed090c68066ae4745bde3f8c48a70d1372fe))
+- **Test:** Resume explicitly suspended children with resume_process - ([8043771](https://github.com/watchexec/process-wrap/commit/80437713c5a7098d1160e36a70718a94e3a06b8a))
+
+### Job-object
+
+- **Performance:** Resume the child with NtResumeProcess - ([efed904](https://github.com/watchexec/process-wrap/commit/efed904226795df351e7dc22300a89192719c51c))
+
+
 ## [11.0.0](https://github.com/watchexec/process-wrap/compare/v10.0.2..v11.0.0) - 2026-11-24
 
 
